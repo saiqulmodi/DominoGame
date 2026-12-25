@@ -27,7 +27,6 @@ const PATTERNS = [(i) => i % 7, (i) => 6 - (i % 7), (i) => { const f = i % 12; r
   (i) => (i * 3) % 7, (i) => (i * 5) % 7, (i) => [0, 2, 4, 6, 5, 3, 1][i % 7]];
 const STORAGE_KEY = 'domino_wonder_dash_progress';     // the game's own progress (fun.py): one list of done pictures
 const OWN_HOST = /github\.io|^127\.0\.0\.1|^localhost|^192\.168\.|^100\./.test(location.host);   // this site or a test on the home network
-const PAGES = 'https://saiqulmodi.github.io/DominoGame/town/';
 const FONT = '"Nirmala UI","Noto Sans Devanagari","Noto Sans Bengali","Arial Rounded MT Bold","Segoe UI",sans-serif';
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -58,7 +57,7 @@ function bestVoice(lang) {
   return fit.sort((a, b) => score(b) - score(a))[0] || null;
 }
 function say(parts) {                                  // parts: [[text, lang], ...]
-  if (!window.speechSynthesis) return;
+  if (!window.speechSynthesis || document.documentElement.classList.contains('dg-mute')) return;
   speechSynthesis.cancel();
   window.dgQ = parts.filter(([t]) => t).map(([text, lang]) => {
     const u = new SpeechSynthesisUtterance(text);
@@ -174,7 +173,10 @@ function buildUI() {
   @keyframes t3dBob{from{transform:translateY(0)}to{transform:translateY(-7px)}}
   #t3dBar{position:absolute;left:50%;top:calc(12px + env(safe-area-inset-top,0px));transform:translateX(-50%);width:min(64vw,420px);height:18px;border-radius:12px;background:rgba(20,30,70,.55);border:3px solid #fff;overflow:hidden}
   #t3dFill{height:100%;width:0;background:linear-gradient(90deg,#ff3b3b,#ff8a1e,#ffd21e,#3ccf4e,#1fb5ff,#4f6bff,#b44dff);transition:width .12s}
-  #t3d .wait{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;border:8px solid #fff;border-top-color:#ff8a1e;animation:t3dSpin .9s linear infinite}@keyframes t3dSpin{to{transform:rotate(360deg)}}`;
+  #t3d .wait{position:absolute;left:50%;top:50%;width:64px;height:64px;margin:-32px;border-radius:50%;border:8px solid #fff;border-top-color:#ff8a1e;animation:t3dSpin .9s linear infinite}
+  /* upright phones: the buttons sit in one row under the table, never on the dots the child traces */
+  @media (max-width:600px) and (orientation:portrait){#t3d #t3dSay,#t3d #t3dSpell{bottom:calc(18px + env(safe-area-inset-bottom,0px))!important}#t3d #t3dBack{left:10px}#t3d #t3dHome{right:10px}#t3d #t3dSay{left:calc(10px + (100vw - 94px)/3)}#t3d #t3dSpell{left:calc(10px + (100vw - 94px)*2/3)}}
+  @keyframes t3dSpin{to{transform:rotate(360deg)}}`;
   document.head.append(css);
   const root = document.createElement('div'); root.id = 't3d'; root.hidden = true;
   const svg = (inner) => `<svg viewBox="0 0 48 48">${inner}</svg>`;
@@ -365,7 +367,7 @@ class Play {
     this.picReady = false;
     st.picMat.map = null; st.picMat.needsUpdate = true;
     if (it.pic) {
-      const url = (OWN_HOST ? '' : PAGES) + it.pic;
+      const url = it.pic;                              // the pictures are next to the game on every site (25-Dec-2026)
       st.tex.load(url, (t) => {
         if (this.it !== it) { t.dispose(); return; }
         t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
@@ -571,7 +573,12 @@ class Play {
     } else if (this.stage === 'ready') {
       aim = this.tiles[0]; st.ring.visible = false; st.hand.visible = true;
     } else { st.ring.visible = false; st.hand.visible = false; }
-    if (aim && st.hand.visible) st.hand.position.set(aim.x, 1.6 + Math.abs(Math.sin(t * 3.4)) * 1.4, aim.z + 0.2);
+    // the very first move: the hand slides along the first dots, again and again, until the child has traced one (#109)
+    if (this.stage === 'trace' && this.covered === 0 && this.dots.length > 1) {
+      const n = Math.min(18, this.dots.length), i = Math.min(n - 1, (t * 0.4 % 1) * 1.3 * n), k = Math.floor(i), a = this.dots[k], b = this.dots[Math.min(n - 1, k + 1)];
+      const near = Math.hypot(b.x - a.x, b.z - a.z) < 6 ? i - k : 0;
+      if (st.hand.visible) st.hand.position.set(a.x + (b.x - a.x) * near, 0.6, a.z + (b.z - a.z) * near + 0.2);
+    } else if (aim && st.hand.visible) st.hand.position.set(aim.x, 1.6 + Math.abs(Math.sin(t * 3.4)) * 1.4, aim.z + 0.2);
 
     if (this.stage === 'drop') {
       this.drawTiles();

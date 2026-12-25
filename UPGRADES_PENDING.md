@@ -31,5 +31,6 @@ The town, the journeys and picture tracing are already 3D (`town_web/town.js`, `
 ## When publishing
 
 - Build with `tools/build_web.py` only, never raw pygbag: the 4-Nov commit (69e9c60) used raw pygbag and lost the line that opens the 3D town.
-- Keep `town/pics3d` and `town/js` out of the Stratos box (the stage fetches pictures from GitHub Pages there), and keep the box's no-saving rule.
+- Stratos box since 25-Dec-2026 (Stratos has no size limit any more): it carries `town/pics3d`, `packs/` and `voice/` (from `docs/`), so nothing loads from another site. `packs.py` and `voice.py` read them next to the game page on every site. Leave out `town/js` and the `manifest.json`, `icon-180.png`, `icon-192.png` and `sw.js` lines of `index.html` (those files are not in the box), and keep three things of the box's own `index.html`: the jump to `town/` first in `<head>`, no engine download without `?open=`, and the first tap starting the 2D page (`MM.UME`). The town has a mute button (`#dgMute`). Keep the box's no-saving rule.
+- One goal line on the start screen, "Match the dots to finish the picture" (Stratos #109), is on purpose; everything else stays pictures only.
 - Stratos form: one `dominowonderdash.zip` made from `docs/dominowonderdash.tar.gz`, with `load` and `save` in `fun.py` emptied; no `dg.town.visited` save in the box's `town.js`. `tools/make_stratos_box.py` still makes the old form, so do not run it as it is.

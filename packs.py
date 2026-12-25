@@ -18,7 +18,6 @@ import tarfile
 HERE = os.path.dirname(os.path.abspath(__file__))
 PICS = os.path.join(HERE, "pics")
 IS_WEB = sys.platform == "emscripten"
-PAGES = "https://saiqulmodi.github.io/DominoGame/"   # where the packs live when the game runs elsewhere
 
 _INFO = {}
 _PIC_PACK = {}
@@ -53,15 +52,9 @@ def busy():
 
 
 def _base():
-  try:
-    import platform
-    host = str(platform.window.location.host)
-    href = str(platform.window.location.href).split("?")[0].split("#")[0]
-  except Exception:
-    return PAGES
-  if "saiqulmodi.github.io" in host or host.startswith(("127.0.0.1", "localhost")):
-    return href.rsplit("/", 1)[0] + "/"  # next to the game page
-  return PAGES
+  import platform
+  href = str(platform.window.location.href).split("?")[0].split("#")[0]
+  return href.rsplit("/", 1)[0] + "/"    # next to the game page on every site (GitHub Pages and Stratos)
 
 
 async def _fetch(pack, on_done):

@@ -875,7 +875,8 @@ function clearBlocks() {
 
 // ------------------------------------------------------------------ sound: actions only (tap pop, flight whoosh)
 let ac = null;
-function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
+let muted = false;                              // the mute button: no notes and no voice
+function audio() { if (muted) return null; if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { ac = null; } } return ac; }
 function pop(freq = 660) {
   const c = audio(); if (!c) return;
   const o = c.createOscillator(), g = c.createGain();
@@ -1561,7 +1562,7 @@ if (!LOGO_ONLY) renderer.setAnimationLoop(() => {
 if (PARAMS.has('test')) window.__town = { houses, camera, THREE, get view() { return view; }, get level() { return level; }, get journey() { return journey; }, get flight() { return flight; }, get blocks() { return blocks; }, get hop() { return hop; } };
 
 // ------------------------------------------------------------------ home screen, pointing hand, stars (Stratos #39)
-// Pictures only, no words (owner's rule for children's games). On the logo a big Play button does what a tap did,
+// Pictures, and one short goal line (asked for in Stratos #109). On the logo a big Play button does what a tap did,
 // with a picture strip of the goal (trace the dots -> dominoes -> the real picture -> a star). A pointing hand shows
 // the first tap at each step (Play, a class house, a subject block) until the child has made it once. Every picture
 // finished adds a star; every 10th star gives a sticker. Nothing is saved (the Stratos box saves nothing).
@@ -1573,6 +1574,8 @@ if (PARAMS.has('test')) window.__town = { houses, camera, THREE, get view() { re
 #dgPlay svg{width:46%;height:46%;margin-left:8%}
 #dgGoal{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.9);border-radius:999px;padding:6px 16px;font-size:clamp(22px,5vmin,34px);line-height:1.2;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 #dgGoal .dots{display:inline-block;width:1.1em;height:1.1em;border:3px dotted #ff7a1a;border-radius:50%;box-sizing:border-box}
+#dgMute{position:fixed;z-index:22;left:calc(8px + env(safe-area-inset-left,0px));top:calc(8px + env(safe-area-inset-top,0px));width:48px;height:48px;padding:0;border:0;border-radius:16px;background:rgba(255,255,255,.9);font-size:24px;line-height:48px;box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
+#dgLine{background:rgba(255,255,255,.95);color:#1c3f94;border-radius:18px;padding:7px 16px;font:800 clamp(17px,4.4vmin,26px)/1.25 system-ui,sans-serif;text-align:center;max-width:calc(100vw - 24px);box-sizing:border-box;box-shadow:0 4px 14px rgba(0,0,0,.2)}
 #dgGoal i{font-style:normal;opacity:.5;font-size:.7em}
 #dgHand{position:fixed;z-index:21;font-size:clamp(40px,9vmin,64px);line-height:1;pointer-events:none;display:none;animation:dgTap 1s ease-in-out infinite;filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
 #dgStars{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:20;background:rgba(255,255,255,.92);border-radius:999px;padding:4px 12px;font:800 clamp(18px,4vmin,26px) system-ui,sans-serif;color:#7a4b00;display:none;pointer-events:none}
@@ -1585,8 +1588,18 @@ if (PARAMS.has('test')) window.__town = { houses, camera, THREE, get view() { re
   const home = document.createElement('div');
   home.id = 'dgHome';
   home.innerHTML = '<button id="dgPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l16 9-16 9z" fill="#fff"/></svg></button>'
+    + '<div id="dgLine">Match the dots to finish the picture</div>'
     + '<div id="dgGoal" aria-hidden="true"><span class="dots"></span><i>➜</i>🁫<i>➜</i>🖼️<i>➜</i>⭐</div>';
   document.body.appendChild(home);
+  // mute, always in the same corner
+  const mute = document.createElement('button'); mute.id = 'dgMute'; mute.type = 'button'; mute.textContent = '🔊'; mute.setAttribute('aria-label', 'Sound on or off'); mute.setAttribute('aria-pressed', 'false'); document.body.appendChild(mute);
+  mute.addEventListener('click', () => {
+    muted = !muted;
+    document.documentElement.classList.toggle('dg-mute', muted);
+    mute.textContent = muted ? '🔇' : '🔊'; mute.setAttribute('aria-pressed', String(muted));
+    if (ac) { if (muted) ac.suspend(); else ac.resume(); }
+    if (muted && window.speechSynthesis) speechSynthesis.cancel();
+  });
   const play = home.querySelector('#dgPlay');
   const hand = document.createElement('div'); hand.id = 'dgHand'; hand.textContent = '👆'; hand.setAttribute('aria-hidden', 'true'); document.body.appendChild(hand);
   const starsEl = document.createElement('div'); starsEl.id = 'dgStars'; starsEl.setAttribute('aria-hidden', 'true'); document.body.appendChild(starsEl);

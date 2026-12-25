@@ -1,7 +1,7 @@
 """Recorded natural voices for fixed spoken lines (browser build).
 
 tools/make_voice.py records the welcome, class and How-to-play lines with free
-neural voices (Piper) into docs/voice/<key>.mp3 on GitHub Pages and writes
+neural voices (Piper) into docs/voice/<key>.mp3 next to the game page and writes
 voice_keys.py. The game plays a recording by link when one exists for the exact
 line, so nothing is added to the game pack; other lines (and any recording that
 cannot load) use the device's own voice.
@@ -9,7 +9,7 @@ cannot load) use the device's own voice.
 
 import hashlib
 
-BASE = "https://saiqulmodi.github.io/DominoGame/voice/"
+BASE = "voice/"                          # next to the game page on every site (GitHub Pages and Stratos)
 
 try:
   from voice_keys import KEYS
